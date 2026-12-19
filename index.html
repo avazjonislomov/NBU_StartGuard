@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBU StartGuard</title>
+<meta name="claude:search" content="Интерактивный прототип для защиты банковского кейса о кредитах на первый бизнес для молодёжи. Пользователь заполняет заявку и сразу видит риск-балл, вероятность закрытия, вердикт, условия кредита траншами и юнит-экономику сделки; смотрит карту рисков районов Ташкента, балансирует портфель на 2027 год и собирает смету транша из каталога B2B-поставщиков. Строгий финтех-стиль: глубокий синий, белый и градиент риска от зелёного к красному. Похоже на кредитный скоринг-калькулятор и риск-дашборд.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#081220);--card:light-dark(#ffffff,#0e1a2c);--soft:light-dark(#eef2f8,#13233a);--ink:light-dark(#23282f,#e6ecf5);--mut:light-dark(#5a6475,#9dabbf);--line:light-dark(#dbe1ea,#24354e);--hd:light-dark(#0B2D5B,#071a38);--acc:light-dark(#0B2D5B,#92b8f4);--g:light-dark(#15834a,#46c27e);--a:light-dark(#9c6600,#f0b43a);--r:light-dark(#bf3636,#f27474);--gs:light-dark(#e3f3e9,#0f2a1c);--as:light-dark(#fcf0d4,#2c230d);--rs:light-dark(#fae4e4,#321617)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:700}
+h2{font-size:clamp(26px,2.6vw,36px);font-weight:800}h3{font-size:18px}p{margin:0}
+.wrap{max-width:1440px;margin-inline:auto;padding-inline:max(2.5vw,16px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.mut{color:var(--mut)}.sm{font-size:14px}.pos{color:var(--g)}.neg{color:var(--r)}
+.demo{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--as);color:var(--a);white-space:nowrap}
+.tip{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:var(--soft);color:var(--acc);font:700 12px/1 Inter,sans-serif;cursor:help;vertical-align:middle;margin-left:4px;border:1px solid var(--line)}
+#tt{position:fixed;z-index:3000;max-width:320px;background:#0a1f40;color:#fff;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:8px;pointer-events:none;box-shadow:0 8px 24px #0005}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #4d8ef0;outline-offset:2px}
+.tab{display:none}.tab.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="tt" hidden></div>
+
+<style>
+.hd{background:var(--hd);color:#fff;padding-top:20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.brand{display:flex;gap:14px;align-items:center}
+.brand h1{font-size:clamp(28px,2.6vw,38px);font-weight:800;color:#fff}
+.brand p{color:#c6d6ef;font-size:15px;margin-top:4px}
+.rules{display:flex;flex-wrap:wrap;gap:8px;max-width:720px}
+.rules span{border:1px solid #ffffff38;border-radius:999px;padding:5px 12px;font-size:13px;color:#e4edf9}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;color:#d7e3f6;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px;min-height:46px;display:flex;align-items:center}
+.tabs a:hover{background:#ffffff17}
+.tabs a[aria-selected=true]{background:var(--bg);color:var(--acc)}
+</style>
+<header class="hd">
+ <div class="wrap">
+  <div class="top">
+   <div class="brand">
+    <svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true"><path d="M20 3 6 8v11c0 9 6 15.5 14 18 8-2.5 14-9 14-18V8z" fill="#ffffff22" stroke="#fff" stroke-width="2"/><path d="m13 20 5 5 9-10" fill="none" stroke="#62d394" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>NBU StartGuard</h1><p>Скоринг, геоаналитика и B2B-экосистема для программы «Старт 2027»</p></div>
+   </div>
+   <div class="rules" aria-label="Ограничения программы">
+    <span>Молодёжь 18–30 лет</span><span>Ставка ≤ 24% годовых</span><span>Без залога недвижимости и доли в бизнесе</span><span>700 млрд сум на кредиты</span><span>20 млрд сум/год на поддержку</span><span>≥ 5 000 бизнесов, результат ≥ 0</span>
+   </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+   <a href="#scoring" role="tab" data-t="scoring">Калькулятор и скоринг</a>
+   <a href="#map" role="tab" data-t="map">Карта рисков Ташкента</a>
+   <a href="#portfolio" role="tab" data-t="portfolio">Портфель 2027</a>
+   <a href="#b2b" role="tab" data-t="b2b">Удержание и B2B</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<style>
+.t1{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:22px;padding-block:24px 40px;align-items:start}
+@media(max-width:1000px){.t1{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1001px){.form{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.form{display:grid;gap:20px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
+legend{font:700 16px Manrope,Inter,sans-serif;color:var(--acc);margin-bottom:10px;padding:0}
+.f{display:grid;gap:6px}
+.lab{font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lab output{font-weight:700;color:var(--acc);font-size:15px}
+select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label,.seg button{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span,.seg button{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;font-weight:600;padding:4px 8px;text-align:center;line-height:1.2;border:0;background:transparent}
+.seg input:checked+span,.seg button[aria-pressed=true]{background:var(--hd);color:#fff}
+.seg input:focus-visible+span{outline:3px solid #4d8ef0;outline-offset:-3px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer;line-height:1.35}
+.ck input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.ck.off{color:var(--mut);cursor:not-allowed}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.presets{display:grid;gap:8px}
+.pbtn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 12px;min-height:44px;text-align:left;font-size:13px;line-height:1.3;color:var(--mut)}
+.pbtn b{display:block;font-size:15px;color:var(--ink)}
+.pbtn.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.mbx{background:var(--soft);border-radius:12px;padding:14px}
+.res{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.res>.full{grid-column:1/-1}
+.verdict{border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 30px;align-items:center}
+.v-ok{background:var(--gs)}.v-tr{background:var(--as)}.v-pre{background:var(--rs)}
+.vk{font-size:14px;font-weight:600;color:var(--mut)}
+.vt{font:800 clamp(28px,2.8vw,40px)/1.05 Manrope,Inter,sans-serif;margin:4px 0 8px}
+.v-ok .vt{color:var(--g)}.v-tr .vt{color:var(--a)}.v-pre .vt{color:var(--r)}
+.nums{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:22px}
+.nums b{display:block;font:800 clamp(30px,3vw,44px)/1 Manrope,Inter,sans-serif}
+.nums span{font-size:13px;color:var(--mut)}
+.gauge{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#1e9e5a,#e8a90a 50%,#d64545);margin:36px 0 30px}
+.mk{position:absolute;top:-7px;width:4px;height:28px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.mk i{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:13px;white-space:nowrap;font-weight:700}
+#mkReq i{top:30px}#mkRec i{bottom:30px}#mkRec{background:var(--acc)}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.fr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px;padding-block:6px;border-bottom:1px solid var(--line)}
+.fr b{text-align:right;font-variant-numeric:tabular-nums}
+.fb{position:relative;height:12px;background:var(--soft);border-radius:6px}
+.fb::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.fb i{position:absolute;top:0;bottom:0;border-radius:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kv div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.kv b{display:block;font:800 22px/1.15 Manrope,Inter,sans-serif}
+.kv span{font-size:13px;color:var(--mut);line-height:1.3;display:block}
+.sub{font:700 15px Manrope,Inter,sans-serif;margin:18px 0 8px}
+.steps{display:grid;gap:10px}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;font-size:15px}
+.st em{font-style:normal;font-weight:700;background:var(--hd);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mut)}
+.chip.on{background:var(--hd);color:#fff;border-color:transparent}
+ul.ls{margin:0;padding-left:20px;display:grid;gap:4px;font-size:15px}
+table{border-collapse:collapse;width:100%}
+.et td,.et th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.et th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom}
+.et th:first-child,.et td:first-child{text-align:left}
+.et tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
+.call{border-radius:12px;padding:12px 14px;background:var(--soft);font-size:14px;margin-top:12px}
+.rr{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:6px 14px;align-items:center;padding-block:8px;border-bottom:1px solid var(--line)}
+.rr .bar{height:8px;border-radius:4px;background:var(--soft);margin-top:4px}.rr .bar i{display:block;height:100%;border-radius:4px;background:var(--r)}
+@media(max-width:520px){.rr{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="tab wrap" id="t-scoring" aria-label="Калькулятор и скоринг клиента">
+ <div class="t1">
+  <form class="card form" id="app" autocomplete="off">
+   <div class="presets">
+    <div class="lab">Заявки из кейса<span class="tip" tabindex="0" data-tip="Заполняют форму данными из кейса. Поля, которых в кейсе нет (кредитная история, семейный статус, обеспечение), ставятся нейтрально — их можно менять.">?</span></div>
+    <button type="button" class="pbtn" data-p="dilnoza"><b>Дильноза, 20 лет</b>Кофейня у метро, Чиланзар · 190 млн · без опыта и продаж</button>
+    <button type="button" class="pbtn" data-p="bobur"><b>Бобур, 23 года</b>Доставка · 240 млн · 2 года курьером, доход ~9 млн/мес</button>
+    <button type="button" class="pbtn" data-p="sevinch"><b>Севинч, 19 лет</b>Кондитерский цех · 140 млн · 8 мес. продаж в Instagram</button>
+   </div>
+   <fieldset>
+    <legend>Заявитель и бизнес</legend>
+    <div class="f"><label class="lab" for="age">Возраст<output id="ageO"></output></label><input type="range" id="age" min="18" max="30" step="1" value="20"></div>
+    <div class="f"><label class="lab" for="sec">Сфера бизнеса</label>
+     <select id="sec">
+      <option value="0">Кофейня / фастфуд — 46% закрытий</option>
+      <option value="1">Машина для такси / доставки — 43%</option>
+      <option value="2">Теплица / с/х — 36%</option>
+      <option value="3">Производство (швейный, мебель, кондитерский) — 33%</option>
+      <option value="4">Магазин у дома — 24%</option>
+      <option value="5">Салон красоты / барбершоп — 21%</option>
+      <option value="6">Онлайн-магазин (TG / IG / маркетплейсы) — 18%</option>
+      <option value="7">Услуги и IT — 12%</option>
+     </select></div>
+    <div class="f"><label class="lab" for="amt">Запрашиваемая сумма<output id="amtO"></output></label><input type="range" id="amt" min="20" max="300" step="5" value="190"></div>
+    <div class="f"><label class="lab" for="term">Срок<output id="termO"></output></label><input type="range" id="term" min="12" max="36" step="3" value="36"></div>
+    <div class="f"><label class="lab" for="dist">Район Ташкента<span class="tip" tabindex="0" data-tip="Синхронизирован с картой: на вкладке «Карта рисков» можно выбрать район и перенести его сюда. Коэффициент района меняет шансы закрытия на ±20% относительно среднего по городу.">?</span></label>
+     <select id="dist">
+      <option value="-1">Не выбран</option>
+      <option value="0">Чиланзар</option><option value="1">Юнусабад</option><option value="2">Мирзо-Улугбек</option><option value="3">Яккасарай</option><option value="4">Мирабад</option><option value="5">Шайхантахур</option><option value="6">Сергели</option><option value="7">Алмазар</option><option value="8">Яшнабад</option><option value="9">Учтепа</option><option value="10">Бектемир</option><option value="11">Янгихаёт</option>
+     </select></div>
+   </fieldset>
+   <fieldset>
+    <legend>Опыт и продажи</legend>
+    <div class="f"><span class="lab">Продажи до кредита</span>
+     <div class="seg"><label><input type="radio" name="sales" id="salesY"><span>Да</span></label><label><input type="radio" name="sales" id="salesN" checked><span>Нет</span></label></div></div>
+    <div class="f"><label class="lab" for="rev">Текущая выручка, млн сум/мес</label><input type="number" id="rev" min="0" max="500" step="0.5" value="0" inputmode="decimal"></div>
+    <div class="f"><span class="lab">Опыт работы в сфере<span class="tip" tabindex="0" data-tip="В кейсе две группы: без опыта и от 1 года. «До 1 года» — середина между ними в лог-шансах (интерполяция модели).">?</span></span>
+     <div class="seg"><label><input type="radio" name="exp" id="exp0" checked><span>Нет</span></label><label><input type="radio" name="exp" id="exp1"><span>До 1 года</span></label><label><input type="radio" name="exp" id="exp2"><span>От 1 года</span></label></div></div>
+   </fieldset>
+   <fieldset>
+    <legend>Профиль и финансы</legend>
+    <div class="two">
+     <div class="f"><label class="lab" for="fam">Семейный статус<span class="tip" tabindex="0" data-tip="Не влияет на балл: в кейсе нет данных, а семейный статус — чувствительный признак. Фиксируется только для подбора поручителя.">?</span></label>
+      <select id="fam"><option value="na">Не указан</option><option value="single">Не в браке</option><option value="married">В браке</option><option value="kids">В браке, есть дети</option></select></div>
+     <div class="f"><label class="lab" for="guar">Поручитель</label>
+      <select id="guar"><option value="none">Нет</option><option value="parent">Родитель</option><option value="rel">Другой родственник</option><option value="biz">Юрлицо-партнёр</option></select></div>
+     <div class="f"><label class="lab" for="ch">Кредитная история</label>
+      <select id="ch"><option value="none">Нет истории</option><option value="good">Хорошая</option><option value="bad">Были просрочки</option></select></div>
+     <div class="f"><label class="lab" for="sav">Свои средства, млн</label><input type="number" id="sav" min="0" max="500" step="1" value="0" inputmode="decimal"></div>
+    </div>
+   </fieldset>
+   <fieldset>
+    <legend>Мягкое обеспечение</legend>
+    <label class="ck"><input type="checkbox" id="cEq">Залог приобретаемого оборудования</label>
+    <label class="ck"><input type="checkbox" id="cAu">Залог приобретаемого авто</label>
+    <label class="ck"><input type="checkbox" id="cIn">Страхование бизнеса и жизни заёмщика</label>
+    <label class="ck"><input type="checkbox" id="cSt">Товар в обороте</label>
+    <label class="ck off"><input type="checkbox" disabled>Залог недвижимости — запрещён условиями программы</label>
+   </fieldset>
+   <div class="mbx">
+    <label class="ck"><input type="checkbox" id="mb"><span><b>Основной счёт, QR-эквайринг и зарплатный проект в Milliy Business</b><br><span class="sm mut">Скидка к ставке, удержание клиента в NBU и сигнал кассового разрыва по оборотам</span></span></label>
+   </div>
+  </form>
+
+  <div class="res">
+   <div class="verdict full" id="vBox">
+    <div>
+     <div class="vk">Вердикт</div>
+     <div class="vt" id="vT"></div>
+     <p id="vD"></p>
+    </div>
+    <div>
+     <div class="nums">
+      <div><b id="nScore"></b><span>риск-балл заявки из 100</span></div>
+      <div><b id="nPd"></b><span>вероятность закрытия как есть</span></div>
+      <div><b id="nPd2"></b><span id="nPd2L">с рекомендованной структурой</span></div>
+     </div>
+     <div class="gauge"><div class="mk" id="mkRec"><i>с условиями</i></div><div class="mk" id="mkReq"><i>как есть</i></div></div>
+     <div class="gl"><span>0 · низкий риск</span><span>50 · средний по программе</span><span>100 · высокий</span></div>
+    </div>
+   </div>
+
+   <div class="card">
+    <div class="ch"><h3>Рекомендуемые условия</h3><span class="tip" tabindex="0" data-tip="Сумма: при наличии выручки — не больше суммы, где платёж ≤ 40% выручки; без продаж — не выше 150 млн (группа >150 млн закрывается в 47% случаев). Ставка: 17% + 14 × PD, не ниже фондирования +3 п.п. и не выше 24%; скидка Milliy Business 1,5 п.п. при PD ≤ 25%, иначе 1 п.п.">?</span></div>
+    <div class="kv" id="kv"></div>
+    <div class="sub">График выдачи</div>
+    <div class="steps" id="steps"></div>
+    <div class="sub">Мягкое обеспечение</div>
+    <div class="chips" id="coll"></div>
+    <p class="sm mut" id="collN" style="margin-top:6px"></p>
+    <div class="sub">Пакет поддержки</div>
+    <div id="sup"></div>
+    <div class="sub">Ковенанты</div>
+    <ul class="ls" id="cov"></ul>
+   </div>
+
+   <div class="card">
+    <div class="ch"><h3>Юнит-экономика сделки</h3>
+     <div class="seg" role="group" aria-label="Ставка фондирования"><button type="button" data-f="15" class="fbtn1">Фондирование 15%</button><button type="button" data-f="14" class="fbtn1">Ставка ЦБ 14%</button></div>
+    </div>
+    <table class="et"><thead><tr><th></th><th id="eh1">Старые условия</th><th id="eh2">StartGuard</th></tr></thead><tbody id="eT"></tbody></table>
+    <p class="sm mut" style="margin-top:10px">Модель воспроизводит кейс: 130 млн под 22% на 36 мес. при фондировании 15% дают +15,5 млн маржи (+12%), закрытие — −60% суммы, активный клиент — +0,7 млн/мес. Доля «опаздывающих» (выход в ноль) — 20% выживших, с Milliy Business — 15% (допущение).<span class="tip" tabindex="0" data-tip="Итог = (1−PD)·[(1−доля опозданий)·маржа + удержание·0,7·срок] − PD·LGD·сумма − поддержка. Маржа = проценты по ставке клиента − стоимость фондирования на тот же остаток долга по месяцам. Безубыточная PD = (A − поддержка)/(A + LGD·сумма), где A — выручка банка с выжившего клиента.">?</span></p>
+    <div class="call" id="mbD"></div>
+   </div>
+
+   <div class="card">
+    <div class="ch"><h3>Из чего сложился балл</h3><span class="tip" tabindex="0" data-tip="Балл = 50 + 19 × Σ вкладов в лог-шансах. 50 — средняя доля закрытий по программе (≈30%, оценка по распределениям кейса). Вклад фактора из кейса = 0,65 × [logit(доля закрытий в группе) − logit(30%)]; 0,65 — поправка на взаимосвязь факторов (сфера и сумма коррелируют). Платёжная нагрузка, свои средства, история, поручитель и Milliy Business — экспертные поправки.">?</span></div>
+    <div id="fL"></div>
+   </div>
+
+   <div class="card">
+    <div class="ch"><h3>Какие причины закрытий закрывает решение</h3><span class="tip" tabindex="0" data-tip="Доли причин — из кейса. Эффект мер (экспертная оценка, проверяется пилотом): ментор снижает закрытия из-за нехватки клиентов на 20%, бухгалтер из-за нехватки денег — на 15%, целевые транши убирают 70% нецелевого расхода.">?</span></div>
+    <div id="rL"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.t2{padding-block:24px 40px;display:grid;gap:18px}
+.mh{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;justify-content:space-between}
+.mh .f{width:min(100%,380px)}
+.mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,370px);gap:18px;align-items:start}
+@media(max-width:1000px){.mg{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(64vh,620px);min-height:380px;border-radius:14px;border:1px solid var(--line);background:var(--soft);z-index:0}
+.leaflet-container{font:inherit;background:var(--soft)}
+.dlab{background:transparent;border:0;box-shadow:none;padding:0;font:700 12px/1.1 Inter,sans-serif;color:#0d1b2e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.dlab::before{display:none}
+.leg{display:grid;gap:4px;margin-top:10px;font-size:13px;color:var(--mut)}
+.leg i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#1e9e5a,#e8a90a,#d64545)}
+.leg div{display:flex;justify-content:space-between}
+.ix{display:grid;grid-template-columns:minmax(0,1fr) 80px 30px;gap:8px;align-items:center;font-size:14px;padding-block:4px}
+.ix .b{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.ix .b i{display:block;height:100%;background:var(--acc)}
+.ix b{text-align:right}
+.lr{font:800 48px/1 Manrope,Inter,sans-serif}
+.btn{border:0;background:var(--hd);color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn:hover{filter:brightness(1.15)}
+.rank{display:grid;gap:2px}
+.rk{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 104px;gap:12px;align-items:center;border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;min-height:42px;font-size:15px}
+.rk:hover,.rk.on{background:var(--soft)}.rk.on{font-weight:700}
+.rk .b{height:14px;border-radius:7px}
+.rk span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section class="tab wrap" id="t-map" aria-label="Карта рисков Ташкента">
+ <div class="t2">
+  <div class="mh">
+   <div><h2>Где открываться безопаснее</h2><p class="mut" style="margin-top:6px">Риск локации для выбранной сферы относительно среднего по городу. Нажмите на район.</p></div>
+   <div class="f"><label class="lab" for="mSec">Сфера бизнеса</label>
+    <select id="mSec">
+     <option value="0">Кофейня / фастфуд</option><option value="1">Машина для такси / доставки</option><option value="2">Теплица / с/х</option><option value="3">Производство</option><option value="4">Магазин у дома</option><option value="5">Салон красоты / барбершоп</option><option value="6">Онлайн-магазин</option><option value="7">Услуги и IT</option>
+    </select></div>
+  </div>
+  <div class="mg">
+   <div>
+    <div id="map" role="application" aria-label="Карта районов Ташкента"></div>
+    <div class="leg"><i></i><div><span>ниже среднего риска</span><span>средний</span><span>выше среднего</span></div></div>
+    <p class="sm mut" style="margin-top:8px" id="mapNote">Районы показаны схематичными зонами вокруг их центров (не официальные границы). Подложка OpenStreetMap подгружается, если её разрешает окружение.</p>
+   </div>
+   <aside class="card" id="dC" aria-live="polite"></aside>
+  </div>
+  <div class="card">
+   <div class="ch"><h3 id="rkH">Рейтинг районов</h3><span class="demo">Демо-данные для защиты кейса</span></div>
+   <div class="rank" id="rank"></div>
+   <p class="sm mut" style="margin-top:12px">Индекс = 1 − взвешенная привлекательность района: трафик, доходы, соответствие аудитории, конкуренция, аренда (для теплиц — наличие земли). Веса зависят от сферы. Профили районов — демо-модель на основе открытых описаний районов, не статистика NBU или госорганов.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+.t3{display:grid;grid-template-columns:minmax(0,450px) minmax(0,1fr);gap:22px;padding-block:24px 40px;align-items:start}
+@media(max-width:1100px){.t3{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:18px}
+.prs{display:flex;flex-wrap:wrap;gap:8px}
+.prs button{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:600}
+.prs button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.mix{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:13px;font-weight:700;color:#fff}
+.mix div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.sgm{display:grid;gap:10px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.sgm h4{margin:0;font:700 15px Manrope,Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.sgm h4 span{font:600 14px Inter,sans-serif}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mini label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.mini input{min-height:40px;font-size:16px}
+.rs{display:grid;gap:18px}
+.big{border-radius:16px;padding:22px;display:grid;gap:6px}
+.big b{font:800 clamp(38px,4.4vw,60px)/1 Manrope,Inter,sans-serif}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.tile b{font:800 26px/1.15 Manrope,Inter,sans-serif;display:block}
+.tile span{font-size:13px;color:var(--mut);display:block;line-height:1.35}
+.tile.bad b{color:var(--r)}.tile.good b{color:var(--g)}
+.wf{display:grid;gap:4px}
+.wr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) 84px;gap:10px;align-items:center;font-size:14px;padding-block:3px}
+.wr b{text-align:right;font-variant-numeric:tabular-nums}
+.wr.tot{border-top:2px solid var(--line);padding-top:8px;font-weight:700;font-size:15px}
+.wb{position:relative;height:20px}
+.wb::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mut)}
+.wb i{position:absolute;top:0;bottom:0;border-radius:4px}
+</style>
+<section class="tab wrap" id="t-portfolio" aria-label="Балансировщик портфеля 2027">
+ <div class="t3">
+  <div class="card ctl">
+   <div><h2 style="font-size:clamp(24px,2.2vw,30px)">Портфель «Старт 2027»</h2><p class="mut sm" style="margin-top:6px">Когорта кредитов 2027 года на весь срок (36 мес., льгота 3 мес.).</p></div>
+   <div class="prs" id="pPre">
+    <button type="button" data-pp="sq">Как сейчас</button><button type="button" data-pp="bal">Баланс StartGuard</button><button type="button" data-pp="agr">Агрессивный рост</button>
+   </div>
+   <div class="f"><label class="lab" for="pN">Количество кредитов<output id="pNo"></output></label><input type="range" id="pN" min="3000" max="9000" step="100" value="5200"></div>
+   <div class="f">
+    <span class="lab">Структура портфеля<span class="tip" tabindex="0" data-tip="Средние = 100% − безопасные − рискованные. Безопасные: услуги/IT, онлайн, опытные с продажами. Рискованные: кофейни, доставка, без продаж.">?</span></span>
+    <div class="mix" id="mix"></div>
+    <label class="lab" for="pS">Безопасные<output id="pSo"></output></label><input type="range" id="pS" min="0" max="100" step="5" value="45">
+    <label class="lab" for="pR">Рискованные<output id="pRo"></output></label><input type="range" id="pR" min="0" max="100" step="5" value="20">
+   </div>
+   <div id="sgs"></div>
+   <div class="f"><label class="lab" for="pF">Ставка фондирования<output id="pFo"></output></label><input type="range" id="pF" min="12" max="20" step="0.5" value="15">
+    <div class="seg" role="group" aria-label="Быстрое сравнение фондирования"><button type="button" class="fbtn3" data-f="15">15% — фондирование (кейс)</button><button type="button" class="fbtn3" data-f="14">14% — ставка ЦБ</button></div></div>
+   <div class="f"><label class="lab" for="pRet">Выжившие, остающиеся в NBU<output id="pReto"></output></label><input type="range" id="pRet" min="30" max="85" step="1" value="70">
+    <span class="sm mut">Сейчас 39%. Рост — за счёт бонусов Milliy Business.</span></div>
+   <div class="f"><label class="lab" for="pB">Бюджет поддержки и IT<output id="pBo"></output></label><input type="range" id="pB" min="0" max="20" step="0.5" value="20">
+    <span class="sm mut">Из бюджета 0,3 млрд — доработка Milliy Business, остальное — курсы, менторы, бухгалтеры (5,7 млн на клиента).</span></div>
+   <div class="f"><label class="lab" for="pLate">Опаздывающие среди выживших<output id="pLateo"></output></label><input type="range" id="pLate" min="0" max="40" step="1" value="20">
+    <span class="sm mut">Допущение: в кейсе их результат — 0, доля не дана.</span></div>
+   <label class="ck"><input type="checkbox" id="pTr" checked>Целевые транши для средних и рискованных (−4,9% закрытий)</label>
+  </div>
+
+  <div class="rs">
+   <div class="big" id="pBig"><span class="vk" id="pBigK">Итог когорты 2027 за срок кредитов</span><b id="pRes"></b><p id="pResT"></p></div>
+   <div class="tiles" id="pTiles"></div>
+   <div class="card">
+    <div class="ch"><h3>Прибыль безопасных и транзакции против потерь рискованных</h3><span class="tip" tabindex="0" data-tip="Маржа — проценты минус фондирование у выживших, кто платит вовремя. Транзакционный доход — 0,7 млн/мес за 36 мес. у выживших, оставшихся в NBU. Потери — PD × 60% × сумма. PD сегмента снижается от траншей (−4,9%) и от охвата поддержкой (до −10,4%).">?</span></div>
+    <div class="wf" id="wf"></div>
+   </div>
+   <div class="card">
+    <h3>Чувствительность</h3>
+    <div class="tiles" id="pSens" style="margin-top:12px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.t4{padding-block:24px 40px;display:grid;gap:22px}
+.g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1000px){.g2{grid-template-columns:minmax(0,1fr)}}
+.ct td,.ct th{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
+.ct th{font-size:14px}
+.ct th.nb{background:var(--hd);color:#fff;border-radius:10px 10px 0 0}
+.ct td:last-child{background:light-dark(#f3f7fd,#102039);font-weight:600}
+.ct td:first-child{color:var(--mut);font-size:14px;width:28%}
+.ew{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:170px;position:relative;margin-top:14px;border-bottom:1px solid var(--line)}
+.ew div{background:var(--acc);border-radius:4px 4px 0 0;opacity:.85}
+.ew div.low{background:var(--r);opacity:1}
+.ew .thr{position:absolute;left:0;right:0;border-top:2px dashed var(--a);height:0;background:none;opacity:1;border-radius:0}
+.ewx{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+.bg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,350px);gap:18px;align-items:start}
+@media(max-width:1000px){.bg{grid-template-columns:minmax(0,1fr)}}
+.flt{display:flex;flex-wrap:wrap;gap:6px}
+.fb2{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;min-height:40px;font-size:14px}
+.fb2[aria-pressed=true]{background:var(--hd);color:#fff;border-color:transparent}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
+.pc{display:grid;gap:8px;align-content:start;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.pc.fit{border-color:var(--acc)}
+.pc h4{margin:0;font:700 16px/1.25 Manrope,Inter,sans-serif}
+.pc .k{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.pc .ben{background:var(--gs);color:var(--g);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600}
+.pc button{border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:10px;min-height:42px;font-weight:600;font-size:14px}
+.pc button[aria-pressed=true]{background:var(--hd);color:#fff;border-color:transparent}
+@media(min-width:1001px){.sm2{position:sticky;top:12px}}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;padding-block:6px;border-bottom:1px solid var(--line)}
+.ci button{border:0;background:var(--soft);border-radius:8px;width:32px;height:32px}
+.pbar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:8px 0 4px}.pbar i{display:block;height:100%;background:var(--g)}
+</style>
+<section class="tab wrap" id="t-b2b" aria-label="Удержание в NBU и база контрагентов">
+ <div class="t4">
+  <div class="g2">
+   <div class="card">
+    <div class="ch"><h2 style="font-size:clamp(24px,2.2vw,30px)">Почему клиент не уйдёт в другой банк</h2><span class="demo">Тарифы — демо-предложение команды</span></div>
+    <div style="overflow-x:auto">
+    <table class="ct">
+     <thead><tr><th></th><th>Обычные условия</th><th class="nb">Пакет «Старт» в Milliy Business</th></tr></thead>
+     <tbody>
+      <tr><td>Ставка по кредиту</td><td>22%, без привязки к счёту</td><td>−1…1,5 п.п. за основной счёт, QR-эквайринг и зарплаты</td></tr>
+      <tr><td>Обслуживание счёта</td><td>По тарифу банка</td><td>Промо-период 6 мес. без платы за обслуживание</td></tr>
+      <tr><td>QR-эквайринг</td><td>Стандартная комиссия</td><td>Сниженная комиссия на срок льготы по кредиту</td></tr>
+      <tr><td>Кассовый разрыв</td><td>Банк узнаёт о проблеме при просрочке</td><td>Раннее предупреждение по оборотам терминала и звонок ментора</td></tr>
+      <tr><td>Поставщики</td><td>Клиент ищет сам</td><td>Проверенные контрагенты NBU со скидками и отсрочкой</td></tr>
+      <tr><td>Следующий кредит</td><td>Новая заявка с нуля</td><td>Предодобренный лимит по истории оборотов</td></tr>
+     </tbody>
+    </table></div>
+    <div class="call" id="retE"></div>
+   </div>
+   <div class="card">
+    <div class="ch"><h3>Раннее предупреждение по оборотам QR</h3><span class="demo">Пример клиента</span></div>
+    <div class="seg" role="group" aria-label="Сценарий"><button type="button" class="ews" data-e="drop">Падение выручки</button><button type="button" class="ews" data-e="ok">Стабильный бизнес</button></div>
+    <div class="f" style="margin-top:12px"><label class="lab" for="ewT">Порог сигнала: доля от среднего за 8 недель<output id="ewTo"></output></label><input type="range" id="ewT" min="50" max="90" step="5" value="70"></div>
+    <div class="ew" id="ew"></div>
+    <div class="ewx" id="ewx"></div>
+    <p class="sm mut" style="margin-top:6px">Оборот через QR, млн сум в неделю. Правило: 3 недели подряд ниже порога → сигнал.</p>
+    <div class="call" id="ewM"></div>
+   </div>
+  </div>
+
+  <div class="bg">
+   <div class="card">
+    <div class="ch"><h2 style="font-size:clamp(24px,2.2vw,30px)">База проверенных контрагентов NBU</h2><span class="demo">Демо-данные для защиты кейса</span></div>
+    <p class="mut sm">Целевой транш уходит поставщику напрямую со счёта — это убирает нецелевой расход (7% закрытий). Карточки — иллюстративные, без реальных компаний.</p>
+    <div style="display:grid;gap:10px;margin-top:14px">
+     <div class="flt" id="fS" role="group" aria-label="Сфера бизнеса"></div>
+     <div class="flt" id="fT" role="group" aria-label="Тип поставщика"></div>
+    </div>
+    <div class="cards" id="bL"></div>
+   </div>
+   <aside class="card sm2">
+    <h3>Смета транша</h3>
+    <p class="sm mut" id="cartH" style="margin-top:6px"></p>
+    <div id="cart" style="margin-top:10px"></div>
+    <div class="pbar"><i id="cartBar"></i></div>
+    <p class="sm" id="cartS"></p>
+   </aside>
+  </div>
+ </div>
+</section>
+</main>
+
+<style>
+footer{background:var(--hd);color:#d3dff2;font-size:14px;padding-block:22px}
+footer p{max-width:1000px}
+</style>
+<footer><div class="wrap"><p>Прототип для Business Cup NBU 2026. Расчёты основаны на материалах кейса; геоданные и B2B-карточки — иллюстративная модель.</p></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const nf=(x,d=1)=>(x<0?'−':'')+Math.abs(x).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=1)=>(x>0?'+':'')+nf(x,d);
+const pc=p=>Math.round(p*100)+'%';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lg=p=>Math.log(p/(1-p)),ex=l=>1/(1+Math.exp(-l));
+const r05=x=>Math.round(x*2)/2;
+
+/* ---------- данные кейса ---------- */
+const PB=.30,K=.65,PTS=19;
+const SEC=[
+ {s:'Кофейня / фастфуд',p:.46,avg:170},{s:'Такси / доставка',p:.43,avg:160},{s:'Теплица / с/х',p:.36,avg:150},
+ {s:'Производство',p:.33,avg:210},{s:'Магазин у дома',p:.24,avg:110},{s:'Салон / барбершоп',p:.21,avg:80},
+ {s:'Онлайн-магазин',p:.18,avg:60},{s:'Услуги и IT',p:.12,avg:50}];
+const EXPN=['нет','до 1 года','от 1 года'];
+const pExp=(sales,e)=>{const a=sales?[.17,.09]:[.45,.22];return e===0?a[0]:e===2?a[1]:ex((lg(a[0])+lg(a[1]))/2)};
+const pAmt=a=>a<=50?.15:a<=150?.27:.47;
+const pAge=a=>a<=21?.38:a<=25?.31:.27;
+const CHN={good:'хорошая',bad:'были просрочки',none:'нет'},GN={parent:'родитель',rel:'родственник',biz:'юрлицо-партнёр'};
+
+/* ---------- районы (демо) ---------- */
+const D=[
+ {n:'Чиланзар',c:[41.282,69.205],t:85,i:55,r:60,s:78,m:[.30,.50,.12,.08]},
+ {n:'Юнусабад',c:[41.364,69.287],t:75,i:75,r:72,s:72,m:[.20,.55,.20,.05]},
+ {n:'Мирзо-Улугбек',c:[41.330,69.338],t:70,i:72,r:68,s:68,m:[.35,.40,.20,.05]},
+ {n:'Яккасарай',c:[41.287,69.255],t:72,i:82,r:85,s:85,m:[.15,.30,.50,.05]},
+ {n:'Мирабад',c:[41.296,69.284],t:88,i:85,r:92,s:90,m:[.20,.20,.55,.05]},
+ {n:'Шайхантахур',c:[41.326,69.240],t:92,i:65,r:85,s:88,m:[.20,.35,.35,.10]},
+ {n:'Сергели',c:[41.228,69.232],t:58,i:45,r:40,s:50,m:[.15,.60,.05,.20]},
+ {n:'Алмазар',c:[41.350,69.215],t:65,i:50,r:50,s:62,m:[.40,.45,.08,.07]},
+ {n:'Яшнабад',c:[41.290,69.340],t:60,i:55,r:48,s:55,m:[.15,.45,.15,.25]},
+ {n:'Учтепа',c:[41.300,69.170],t:62,i:45,r:42,s:58,m:[.15,.65,.05,.15]},
+ {n:'Бектемир',c:[41.215,69.335],t:35,i:42,r:25,s:28,m:[.05,.40,.05,.50]},
+ {n:'Янгихаёт',c:[41.205,69.180],t:42,i:40,r:30,s:30,m:[.05,.60,.05,.30]}];
+const AUD=['студенты','семьи','офисы','промзона и частный сектор'];
+const AFF=[[1,.5,1,.2],[.7,.8,.8,.4],[0,.3,0,1],[.1,.4,.1,1],[.6,1,.3,.5],[.8,1,.7,.3],[.6,.6,.6,.6],[.8,.5,1,.3]];
+const W=[[.30,.15,.20,.20,.15,0],[.35,.30,.15,.10,.10,0],[0,.05,.25,0,.25,.45],[.10,.05,.25,.10,.30,.20],[.20,.10,.25,.25,.20,0],[.15,.25,.20,.25,.15,0],[.20,.20,.10,.10,.40,0],[.15,.25,.30,.15,.15,0]];
+const CW=[1,.3,0,.3,.75,.9,.2,.5],SENS=[1,.5,.8,.7,1,.9,.2,.4];
+const comp=(d,s)=>D[d].s*CW[s]+50*(1-CW[s]);
+const fit=(d,s)=>D[d].m.reduce((t,x,j)=>t+x*AFF[s][j],0);
+const lrisk=(d,s)=>{const x=D[d],w=W[s],v=[x.t/100,x.i/100,fit(d,s),1-comp(d,s)/100,1-x.r/100,1-x.t/100];return 1-v.reduce((t,y,j)=>t+y*w[j],0)};
+const LR=SEC.map((_,s)=>{const a=D.map((_,d)=>lrisk(d,s)),mean=a.reduce((x,y)=>x+y)/a.length;return{a,mean,min:Math.min(...a),max:Math.max(...a)}});
+const locC=(d,s)=>SENS[s]*(LR[s].a[d]-LR[s].mean)*4;
+const riskCol=t=>{t=clamp(t,0,1);const A=[30,158,90],B=[232,169,10],C=[214,69,69],[p,q,u]=t<.5?[A,B,t*2]:[B,C,(t-.5)*2];return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*u)).join(',')})`};
+const relT=(d,s)=>(LR[s].a[d]-LR[s].min)/(LR[s].max-LR[s].min||1);
+
+/* ---------- кредитная математика ---------- */
+const annu=(P,r,n,g)=>{const m=r/1200;return P*m/(1-Math.pow(1+m,-(n-g)))};
+const pv=(pay,r,n,g)=>{const m=r/1200;return pay*(1-Math.pow(1+m,-(n-g)))/m};
+function sched(P,r,f,n,g){let b=P,ii=0,fc=0;const m=r/1200,mf=f/1200,pay=annu(P,r,n,g);for(let t=1;t<=n;t++){ii+=b*m;fc+=b*mf;if(t>g)b-=pay-b*m}return{ii,fc}}
+function econ(P,r,f,n,g,pd,L,ret,late,sup){const s=sched(P,r,f,n,g),nii=s.ii-s.fc,tx=.7*n,A=(1-late)*nii+ret*tx;
+ const eN=(1-pd)*(1-late)*nii,eT=(1-pd)*ret*tx,eL=pd*L*P;return{nii,tx,eN,eT,eL,sup,net:eN+eT-eL-sup,be:(A-sup)/(A+L*P),ltv:eN+eT}}
+const lgdOf=(c,g)=>Math.max(.25,.6-(c.equip?.12:0)-(c.auto?.2:0)-(c.ins?.1:0)-(c.stock?.05:0)-(g?.08:0));
+
+/* ---------- скоринг ---------- */
+function model(a,o){
+ const f=[],s=SEC[a.sec],sales=o.sales??a.sales,rev=o.rev??a.rev,base=lg(PB);
+ const add=(l,v,n)=>f.push({l,v,n});
+ add('Сфера: '+s.s,K*(lg(s.p)-base),'В сфере закрываются '+pc(s.p)+' за 2 года');
+ const pe=pExp(sales,a.exp);
+ add((sales?'Продажи есть':'Продаж нет')+', опыт '+EXPN[a.exp],K*(lg(pe)-base),'Закрытий в группе — '+pc(pe)+(a.exp===1?' (интерполяция)':''));
+ const pa=pAmt(o.P);add('Сумма '+nf(o.P,0)+' млн',K*(lg(pa)-base),'Закрытий в группе сумм — '+pc(pa));
+ const pg=pAge(a.age);add('Возраст '+a.age,K*(lg(pg)-base),'Закрытий в возрастной группе — '+pc(pg));
+ if(a.dist>=0){const c=locC(a.dist,a.sec);add('Район: '+D[a.dist].n,c,'Коэффициент локации ×'+nf(Math.exp(c),2)+' к шансам закрытия (демо-модель)')}
+ const pay=annu(o.P,o.rate,o.n,o.g);
+ if(sales&&rev>0){const q=pay/rev;add('Платёж — '+pc(q)+' выручки',q<=.25?-.15:q<=.4?0:q<=.6?.3:.6,'Платёж '+nf(pay)+' млн/мес. Поправка: ≤25% −0,15; до 40% 0; до 60% +0,3; выше +0,6')}
+ const sv=a.sav/o.P;add('Свои средства — '+pc(sv)+' суммы',sv>=.2?-.3:sv>=.1?-.15:sv>=.05?0:.15,'≥20% −0,3; 10–20% −0,15; 5–10% 0; <5% +0,15');
+ const cv={good:-.25,none:0,bad:.6}[a.ch];if(cv)add('Кредитная история: '+CHN[a.ch],cv,'Экспертная поправка');
+ if(a.guar!=='none'||o.g2)add('Поручитель'+(a.guar!=='none'?': '+GN[a.guar]:''),-.1,'Семья подстрахует при кассовом разрыве');
+ if(o.mb)add('Обороты в Milliy Business',-.1,'Банк видит выручку и рано замечает кассовый разрыв');
+ let L=base+f.reduce((t,x)=>t+x.v,0),pd=ex(L);
+ if(o.n<24){const p2=1-Math.pow(1-pd,o.n/24);add('Срок '+o.n+' мес. (меньше 2 лет)',lg(p2)-L,'Риск за срок кредита: 1−(1−PD)^(срок/24)');pd=p2}
+ let m=1;if(o.tr)m*=1-.07*.7;if(o.men)m*=1-.36*.2;if(o.acc)m*=1-.23*.15;
+ if(m<1){const p3=pd*m;add('Транши и поддержка',lg(p3)-lg(pd),'Экспертная оценка эффекта мер');pd=p3}
+ return{f,pd,pay,score:clamp(50+PTS*(lg(pd)-base),0,100)};
+}
+
+/* Старые условия: запрошенная сумма, 22%, льгота 6 мес., без поддержки */
+function asIs(a){
+ const ret=a.mb?.75:.39,late=a.mb?.15:.2;
+ const req=model(a,{P:a.amt,rate:22,n:a.term,g:6,mb:a.mb}),Lr=lgdOf(a.c,a.guar!=='none');
+ return{req,Lr,eReq:econ(a.amt,22,S.fund,a.term,6,req.pd,Lr,ret,late,0)};
+}
+/* Рекомендованная структура заданного типа: ok — выдача целиком, tr — транши, pre — микрокредит после теста */
+function build(a,mb,v,req){
+ const fund=S.fund,ret=mb?.75:.39,late=mb?.15:.2,hasRev=a.sales&&a.rev>0,q=hasRev?req.pay/a.rev:0;
+ let n=hasRev&&q<=.4?a.term:36;
+ let cap=hasRev?Math.min(a.amt,Math.floor(pv(.4*a.rev,22,n,3)/5)*5):Math.min(a.amt,150);
+ cap=Math.max(20,cap);
+ let P=cap,o2={},thr=0,men=a.exp<2||req.pd>.25,acc=a.exp<2||cap>100||a.sec===0||a.sec===3,course=a.exp===0||a.age<=21;
+ if(v==='ok'){P=hasRev&&q>.5?cap:a.amt;n=hasRev&&q>.4?36:a.term;men=a.exp<2;acc=a.exp<2;course=a.exp===0}
+ if(v==='pre'){P=Math.min(a.amt,50);n=24;men=true;course=true;acc=false;thr=Math.ceil(annu(P,22,n,3)/.4*2)/2;o2={sales:true,rev:thr}}
+ const rp=model(a,{P,rate:22,n,g:3,mb,tr:1,men,acc,...o2});
+ let rate=Math.min(24,Math.max(fund+3,r05(17+14*rp.pd)));
+ const disc=mb?(rp.pd<=.25?1.5:1):0;rate=Math.max(fund+1.5,rate-disc);
+ const rc={...a.c};
+ if(a.sec===1){rc.auto=true;rc.ins=true}else if([0,2,3,5].includes(a.sec)){rc.equip=true;rc.ins=true}else if(a.sec===4||a.sec===6){rc.stock=true;rc.ins=true}else rc.ins=true;
+ const rec0=model(a,{P,rate,n,g:3,mb,tr:1,men,acc,...o2});
+ const addG=a.guar==='none'&&rec0.pd>.25;
+ const rec=addG?model(a,{P,rate,n,g:3,mb,tr:1,men,acc,g2:1,...o2}):rec0;
+ const rg=a.guar!=='none'||addG,Lrec=lgdOf(rc,rg);
+ const sup=(course?.3:0)+(men?3:0)+(acc?2.4:0);
+ const eRec=econ(P,rate,fund,n,3,rec.pd,Lrec,ret,late,sup);
+ const pay=annu(P,rate,n,3);
+ if(v==='tr')thr=Math.ceil(pay/.4*2)/2;
+ const t1=v==='ok'?P:v==='tr'&&a.sec===1?P:P*.5;
+ return{v,mb,rec,eRec,P,rate,disc,n,men,acc,course,rc,rg,addG,Lrec,sup,pay,thr,t1,ret,late};
+}
+/* Вердикт: ≤20% — одобрить; транши — если PD с условиями ≤ 40% и сделка не в минусе (при необходимости — с обязательным Milliy Business); иначе — преакселератор */
+function decide(a){
+ const A=asIs(a);let B,mbReq=false;
+ if(A.req.pd<=.2)B=build(a,a.mb,'ok',A.req);
+ else{const t=build(a,a.mb,'tr',A.req),okT=x=>x.rec.pd<=.4&&x.eRec.net>=0;
+  if(okT(t))B=t;
+  else if(!a.mb&&okT(build(a,true,'tr',A.req))){B=build(a,true,'tr',A.req);mbReq=true}
+  else B=build(a,a.mb,'pre',A.req)}
+ return{a,...A,...B,mbReq};
+}
+
+/* ---------- состояние ---------- */
+const S={fund:15,md:0,cart:[],sph:'all',typ:'all',ew:'drop'};
+let R=null,P3=null;
+
+function readApp(){return{age:+$('#age').value,sec:+$('#sec').value,amt:+$('#amt').value,term:+$('#term').value,dist:+$('#dist').value,
+ sales:$('#salesY').checked,rev:Math.max(0,+$('#rev').value||0),exp:$('#exp2').checked?2:$('#exp1').checked?1:0,
+ fam:$('#fam').value,guar:$('#guar').value,ch:$('#ch').value,sav:Math.max(0,+$('#sav').value||0),
+ c:{equip:$('#cEq').checked,auto:$('#cAu').checked,ins:$('#cIn').checked,stock:$('#cSt').checked},mb:$('#mb').checked}}
+
+const PRE={
+ dilnoza:{age:20,sec:0,amt:190,term:36,dist:0,sales:0,rev:0,exp:0,guar:'parent',sav:10},
+ bobur:{age:23,sec:1,amt:240,term:36,dist:-1,sales:1,rev:9,exp:2,guar:'none',sav:0},
+ sevinch:{age:19,sec:3,amt:140,term:36,dist:-1,sales:1,rev:12,exp:0,guar:'none',sav:0}};
+function preset(k){const p=PRE[k];
+ $('#age').value=p.age;$('#sec').value=p.sec;$('#amt').value=p.amt;$('#term').value=p.term;$('#dist').value=p.dist;
+ $(p.sales?'#salesY':'#salesN').checked=true;$('#rev').value=p.rev;$('#exp'+p.exp).checked=true;
+ $('#fam').value='na';$('#guar').value=p.guar;$('#ch').value='none';$('#sav').value=p.sav;
+ ['cEq','cAu','cIn','cSt','mb'].forEach(i=>$('#'+i).checked=false);
+ $('#mSec').value=p.sec;if(p.dist>=0)S.md=p.dist;S.pre=k;}
+
+/* ---------- вкладка 1 ---------- */
+function render1(){
+ const a=R.a,vt={ok:'Одобрить',tr:'Одобрить траншами',pre:'Преакселератор: тест спроса'}[R.v];
+ const off=build(a,false,R.v,R.req),on=build(a,true,R.v,R.req);
+ const vd={ok:`Риск заявки ${pc(R.req.pd)} — ниже порога 20%. Выдача целевым платежом поставщикам, поддержка по необходимости.`,
+  tr:`Как есть риск ${pc(R.req.pd)} (порог 20%). С рекомендованной суммой, траншами и поддержкой — ${pc(R.rec.pd)}, сделка не уходит в минус. Деньги идут частями под ковенанты.`+(R.mbReq?` Обязательное условие — Milliy Business: без него сделка даёт ${nf(off.eRec.net)} млн.`:''),
+  pre:`Даже с траншами и поддержкой риск выше 40% или сделка убыточна. Сначала обучение и тест спроса без капвложений, затем микрокредит до 50 млн.`}[R.v];
+ $('#vBox').className='verdict full v-'+R.v;$('#vT').textContent=vt+(R.mbReq?' при Milliy Business':'');$('#vD').textContent=vd;
+ $('#nScore').textContent=Math.round(R.req.score);$('#nPd').textContent=pc(R.req.pd);$('#nPd2').textContent=pc(R.rec.pd);
+ $('#nPd2L').textContent=R.v==='pre'?'микрокредит после пройденного теста':'с рекомендованной структурой';
+ $('#mkReq').style.left=R.req.score+'%';$('#mkRec').style.left=R.rec.score+'%';
+ $$('.pbtn').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pre));
+ // условия
+ const kv=[
+  [nf(R.P,0)+' млн',R.v==='pre'?'микрокредит после теста':R.P<a.amt?'из '+nf(a.amt,0)+' запрошенных':'как запрошено'],
+  [nf(R.rate,1).replace(',0','')+'%',R.disc?'с учётом скидки Milliy Business −'+nf(R.disc,1).replace(',0','')+' п.п.':'потолок программы — 24%'],
+  [R.n+' мес.','срок кредита'],
+  ['3 мес.','льгота: только проценты (вместо 6)'],
+  [nf(R.pay)+' млн','платёж в месяц после льготы'],
+  [pc(R.rec.pd),R.v==='pre'?'вероятность закрытия после пройденного теста':'вероятность закрытия с условиями']];
+ $('#kv').innerHTML=kv.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ const st=[];
+ if(R.v==='ok')st.push(['Выдача · '+nf(R.P,0)+' млн','Оплата поставщикам по счетам из B2B-базы NBU, до 20% — на оборотные средства']);
+ else if(R.v==='tr'&&a.sec===1)st.push(['Транш 1 · '+nf(R.P,0)+' млн','Оплата автодилеру или лизинговой компании из B2B-базы, авто сразу в залог']);
+ else if(R.v==='tr'){st.push(['Транш 1 · '+nf(R.P*.5,0)+' млн','50% поставщикам по счетам: оборудование, сырьё, ремонт точки']);st.push(['Транш 2 · '+nf(R.P*.5,0)+' млн','50% после первых чеков: выручка через QR ≥ '+nf(R.thr)+' млн/мес два месяца подряд'])}
+ else{st.push(['Шаг 1 · 0–3 мес.','Курс 2 дня и ментор, тест спроса без капвложений: точка-тест, кейтеринг или онлайн-продажи']);
+  st.push(['Шаг 2 · тест пройден','Выручка ≥ '+nf(R.thr)+' млн/мес два месяца подряд → микрокредит '+nf(R.P,0)+' млн, 50% поставщикам + 50% после чеков'])}
+ if(R.v!=='ok'&&a.amt>R.P)st.push(['Линия роста','Ещё до '+nf(a.amt-R.P,0)+' млн после 6 мес. подтверждённых оборотов в Milliy Business — повторный скоринг']);
+ $('#steps').innerHTML=st.map(([e,t])=>`<div class="st"><em>${e}</em><span>${t}</span></div>`).join('');
+ const cl=[['equip','Залог приобретаемого оборудования'],['auto','Залог приобретаемого авто'],['ins','Страхование'],['stock','Товар в обороте']].filter(([k])=>R.rc[k]).map(([k,t])=>[t,!a.c[k]]);
+ if(R.rg)cl.push(['Поручитель'+(a.guar!=='none'?' ('+GN[a.guar]+')':''),R.addG]);
+ $('#coll').innerHTML=cl.map(([t,nw])=>`<span class="chip on">${t}${nw?' · добавить':''}</span>`).join('')+'<span class="chip">Недвижимость не требуется</span>';
+ $('#collN').textContent=`Потери банка при закрытии: ${pc(R.Lr)} суммы как есть → ${pc(R.Lrec)} с рекомендованным обеспечением (оценка).`;
+ const sp=[];if(R.course)sp.push(['Курс «Первый бизнес», 2 дня',.3]);if(R.men)sp.push(['Ментор на 6 мес.',3]);if(R.acc)sp.push(['Бухгалтер и налоги, 6 мес. × 0,4 млн',2.4]);
+ $('#sup').innerHTML=sp.length?`<table class="et"><tbody>${sp.map(([t,v])=>`<tr><td>${t}</td><td>${nf(v)} млн</td></tr>`).join('')}<tr class="tot"><td>Итого из бюджета поддержки</td><td>${nf(R.sup)} млн</td></tr></tbody></table>`:'<p class="sm mut">Не требуется: опытный заёмщик с низким риском.</p>';
+ const cv=['Целевое использование: оплата поставщикам напрямую со счёта'];
+ if(a.mb||R.mbReq)cv.push('Основной счёт, QR-эквайринг и зарплаты — в Milliy Business'+(R.mbReq?' (условие одобрения)':''));else cv.push('Выручка по QR — ежемесячная сверка с банком');
+ cv.push('Страховка на весь срок кредита');if(R.men)cv.push('Встречи с ментором раз в 2 недели первые 3 месяца');if(R.v==='tr'&&a.sec!==1)cv.push('Транш 2 — только после подтверждения выручки');
+ $('#cov').innerHTML=cv.map(t=>`<li>${t}</li>`).join('');
+ // экономика
+ const E1=R.eReq,E2=R.eRec;
+ $('#eh2').textContent=R.v==='pre'?'Микрокредит после теста':'StartGuard';
+ const m=x=>sg(x)+' млн';
+ $('#eT').innerHTML=
+  `<tr><td>Сумма · ставка · льгота</td><td>${nf(a.amt,0)} · 22% · 6 мес.</td><td>${nf(R.P,0)} · ${nf(R.rate,1).replace(',0','')}% · 3 мес.</td></tr>`+
+  `<tr><td>Вероятность закрытия</td><td>${pc(R.req.pd)}</td><td>${pc(R.rec.pd)}</td></tr>`+
+  `<tr><td>Маржа над фондированием ${S.fund}% (ожид.)</td><td>${m(E1.eN)}</td><td>${m(E2.eN)}</td></tr>`+
+  `<tr><td>Транзакционный доход (удержание ${a.mb===R.mb?pc(R.ret):pc(.39)+' / '+pc(R.ret)})</td><td>${m(E1.eT)}</td><td>${m(E2.eT)}</td></tr>`+
+  `<tr><td>Ожидаемые потери от закрытия</td><td>${m(-E1.eL)}</td><td>${m(-E2.eL)}</td></tr>`+
+  `<tr><td>Поддержка</td><td>—</td><td>${m(-E2.sup)}</td></tr>`+
+  `<tr class="tot"><td>Чистый доход банка</td><td class="${E1.net<0?'neg':'pos'}">${m(E1.net)}</td><td class="${E2.net<0?'neg':'pos'}">${m(E2.net)}</td></tr>`+
+  `<tr><td>Безубыточная вероятность закрытия</td><td>${pc(Math.max(0,E1.be))}</td><td>${pc(Math.max(0,E2.be))}</td></tr>`;
+ let mbt=R.v==='pre'?`<b>Если тест спроса не пройден:</b> банк теряет только стоимость поддержки — ${nf(R.sup)} млн вместо ожидаемых ${nf(E1.net)} млн по старым условиям. `:'';
+ const rt=x=>nf(x,1).replace(',0','');
+ mbt+=`<b>${a.mb||R.mbReq?'Эффект Milliy Business':'Если подключить Milliy Business'}:</b> ставка ${rt(off.rate)}% → ${rt(on.rate)}%, удержание 39% → 75%, LTV клиента ${nf(off.eRec.ltv)} → ${nf(on.eRec.ltv)} млн, чистый доход банка ${nf(off.eRec.net)} → ${nf(on.eRec.net)} млн (${sg(on.eRec.net-off.eRec.net)}).`;
+ $('#mbD').innerHTML=mbt;
+ // факторы
+ $('#fL').innerHTML=`<div class="fr" style="font-weight:600"><span>База: средний риск программы, 30%</span><span></span><b>50</b></div>`+R.req.f.map(x=>{const p=x.v*PTS,w=Math.min(50,Math.abs(p)/30*50);
+  return`<div class="fr"><span>${x.l}<span class="tip" tabindex="0" data-tip="${x.n}">?</span></span><div class="fb"><i style="${p>=0?'left':'right'}:50%;width:${w}%;background:${p>=0?'var(--r)':'var(--g)'}"></i></div><b class="${p>0.5?'neg':p<-0.5?'pos':''}">${sg(p,0)}</b></div>`}).join('')+
+  `<div class="fr" style="font-weight:700;border:0"><span>Риск-балл заявки</span><span></span><b>${Math.round(R.req.score)}</b></div>`;
+ // причины
+ const act={men:R.men,course:R.course,pre:R.v==='pre',map:a.dist>=0,tr:true,tr2:R.v!=='ok'&&!(R.v==='tr'&&a.sec===1),grace:true,acc:R.acc,mb:a.mb,guar:R.rg,ins:R.rc.ins};
+ const RS=[['Мало клиентов',.36,[['Ментор','men'],['Курс 2 дня','course'],['Тест спроса','pre'],['Выбор района по карте','map']]],
+  ['Кончились деньги до выручки',.23,[['Транш 2 после первых чеков','tr2'],['Льгота 3 мес.','grace'],['Бухгалтер','acc'],['Сигнал по оборотам QR','mb']]],
+  ['Место и аренда',.13,[['Геоаналитика района','map']]],
+  ['Ссора партнёров или семья',.10,[['Поручитель','guar'],['Ментор: договор партнёров','men']]],
+  ['Нецелевой расход',.07,[['Оплата поставщикам из B2B-базы','tr']]],
+  ['Другое',.11,[['Страхование','ins']]]];
+ $('#rL').innerHTML=RS.map(([t,s,ms])=>`<div class="rr"><div><b>${t}</b> <span class="mut sm">${pc(s)}</span><div class="bar"><i style="width:${s/.36*100}%"></i></div></div><div class="chips">${ms.map(([l,k])=>`<span class="chip${act[k]?' on':''}">${l}</span>`).join('')}</div></div>`).join('');
+}
+
+/* ---------- вкладка 2: карта ---------- */
+let map=null,polys=[],tilesOn=false;
+const CO=Math.cos(41.3*Math.PI/180);
+const OUT=[[41.395,69.245],[41.402,69.300],[41.388,69.348],[41.362,69.385],[41.330,69.405],[41.295,69.412],[41.255,69.390],[41.215,69.370],[41.183,69.335],[41.172,69.275],[41.178,69.215],[41.190,69.155],[41.228,69.122],[41.278,69.115],[41.322,69.138],[41.360,69.168],[41.386,69.205]];
+const toP=([la,ln])=>[ln*CO,la],toL=([x,y])=>[y,x/CO];
+function clip(poly,a,b){const nx=b[0]-a[0],ny=b[1]-a[1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,sd=p=>(p[0]-mx)*nx+(p[1]-my)*ny,out=[];
+ for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],sp=sd(p),sq=sd(q);if(sp<=0)out.push(p);if(sp*sq<0){const t=sp/(sp-sq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return out}
+function cells(){const O=OUT.map(toP),Pt=D.map(d=>toP(d.c));return Pt.map((a,i)=>{let poly=O;Pt.forEach((b,j)=>{if(j!==i)poly=clip(poly,a,b)});return poly.map(toL)})}
+function initMap(){
+ if(map)return;
+ if(!window.L){$('#map').innerHTML='<p style="padding:20px">Библиотека карты не загрузилась. Рейтинг районов ниже работает без неё.</p>';return}
+ map=L.map('map',{zoomSnap:.25,scrollWheelZoom:false});
+ map.attributionControl.setPrefix('Leaflet');
+ const cs=cells();
+ polys=cs.map((c,i)=>L.polygon(c,{color:'#ffffff',weight:1.5,fillOpacity:.8}).addTo(map).on('click',()=>{S.md=i;render2();save()}));
+ D.forEach(d=>L.tooltip({permanent:true,direction:'center',className:'dlab',interactive:false}).setLatLng(d.c).setContent(d.n).addTo(map));
+ map.fitBounds(L.latLngBounds(OUT),{padding:[10,10]});
+ const pr=new Image();
+ pr.onload=()=>{if(tilesOn)return;tilesOn=true;L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© участники OpenStreetMap'}).addTo(map).bringToBack();
+  $('#mapNote').textContent='Подложка — OpenStreetMap. Районы показаны схематичными зонами вокруг их центров (не официальные границы).';render2()};
+ pr.src='https://tile.openstreetmap.org/11/1418/765.png';
+ render2();
+}
+function render2(){
+ const s=+$('#mSec').value,d=S.md,x=D[d],c=locC(d,s),lr=LR[s].a[d];
+ if(map){polys.forEach((p,i)=>p.setStyle({fillColor:riskCol(relT(i,s)),fillOpacity:tilesOn?.55:.8,weight:i===d?4:1.5,color:i===d?'#0B2D5B':'#ffffff'}));polys[d].bringToFront()}
+ const mx=x.m.indexOf(Math.max(...x.m)),aud=x.m.map((v,j)=>[v,AUD[j]]).sort((p,q)=>q[0]-p[0]).slice(0,2).map(v=>v[1]).join(', ');
+ const rent=3+x.r/100*12,ix=[['Плотность населения и трафик',x.t],['Доходы и платёжеспособность',x.i],['Аудитория подходит сфере',Math.round(fit(d,s)*100)],['Конкуренция в сфере',Math.round(comp(d,s))],['Арендная нагрузка',x.r]];
+ const as=+$('#sec').value,ad=+$('#dist').value,same=as===s,applied=same&&ad===d;
+ $('#dC').innerHTML=`<div class="ch"><h3 style="font-size:24px">${x.n}</h3><span class="demo">Демо-данные для защиты кейса</span></div>
+  <p class="sm mut">Сфера: ${SEC[s].s} · аудитория: ${aud}</p>
+  <div style="display:flex;align-items:end;gap:14px;margin:14px 0"><span class="lr" style="color:${riskCol(relT(d,s))}">${Math.round(lr*100)}</span><span class="sm">индекс риска локации из 100<br>${c>0.02?'выше':c<-0.02?'ниже':'на уровне'} среднего по городу (${Math.round(LR[s].mean*100)})</span></div>
+  ${ix.map(([l,v])=>`<div class="ix"><span>${l}</span><span class="b"><i style="width:${v}%"></i></span><b>${v}</b></div>`).join('')}
+  <p class="sm mut" style="margin-top:8px">Аренда ≈ ${nf(rent,0)} млн сум/мес за 40 м² (оценка). Главная аудитория — ${AUD[mx]}.</p>
+  <div class="call"><b>Коэффициент локации ×${nf(Math.exp(c),2)}</b> к шансам закрытия в скоринге</div>
+  <button type="button" class="btn" id="apply" style="width:100%;margin-top:12px">${applied?'Район уже в заявке':same?'Применить район к заявке':'Применить район и сферу к заявке'}</button>`;
+ $('#rkH').textContent='Рейтинг районов: '+SEC[s].s.toLowerCase();
+ const ord=D.map((_,i)=>i).sort((p,q)=>LR[s].a[p]-LR[s].a[q]);
+ $('#rank').innerHTML=ord.map(i=>`<button type="button" class="rk${i===d?' on':''}" data-d="${i}"><span>${D[i].n}</span><span class="b" style="width:${Math.max(6,relT(i,s)*100)}%;background:${riskCol(relT(i,s))}"></span><span>${Math.round(LR[s].a[i]*100)} · ×${nf(Math.exp(locC(i,s)),2)}</span></button>`).join('');
+}
+
+/* ---------- вкладка 3: портфель ---------- */
+const SEG=[{n:'Безопасные',d:'Услуги/IT, онлайн, опытные с продажами',pd:12,ck:60,c:'#1e9e5a'},{n:'Средние',d:'Магазины, салоны, производство, теплицы',pd:27,ck:120,c:'#d09a0a'},{n:'Рискованные',d:'Кофейни, доставка, без продаж',pd:45,ck:165,c:'#d64545'}];
+$('#sgs').innerHTML=SEG.map((g,i)=>`<div class="sgm" style="margin-bottom:10px"><h4>${g.n}<span id="sgN${i}"></span></h4><p class="sm mut">${g.d}</p>
+ <label class="lab" for="rt${i}">Ставка<output id="rt${i}o"></output></label><input type="range" id="rt${i}" min="16" max="24" step="0.5" value="${[20,22,24][i]}">
+ <div class="mini"><label>Закрытий за 2 года, %<input type="number" id="pd${i}" min="1" max="90" step="1" value="${g.pd}"></label><label>Средний чек, млн<input type="number" id="ck${i}" min="20" max="300" step="5" value="${g.ck}"></label></div></div>`).join('');
+const PP={sq:{N:5000,S:25,R:35,rt:[22,22,22],ret:39,B:5,late:20,tr:false},bal:{N:5200,S:45,R:20,rt:[20,22,24],ret:70,B:20,late:20,tr:true},agr:{N:6500,S:30,R:40,rt:[20,22,24],ret:55,B:12,late:20,tr:true}};
+function pPreset(k){const p=PP[k];$('#pN').value=p.N;$('#pS').value=p.S;$('#pR').value=p.R;p.rt.forEach((v,i)=>$('#rt'+i).value=v);$('#pRet').value=p.ret;$('#pB').value=p.B;$('#pLate').value=p.late;$('#pTr').checked=p.tr;S.pp=k}
+function port(){
+ const N=+$('#pN').value,s0=+$('#pS').value,r0=+$('#pR').value,sh=[s0,100-s0-r0,r0],ret=+$('#pRet').value/100,B=+$('#pB').value,late=+$('#pLate').value/100,tr=$('#pTr').checked;
+ const sgs=SEG.map((g,i)=>({pd:clamp(+$('#pd'+i).value||g.pd,1,90)/100,ck:clamp(+$('#ck'+i).value||g.ck,20,300),rate:+$('#rt'+i).value}));
+ const cov=clamp((B-.3)*1000/(N*5.7),0,1);
+ const run=(sh,ret,fund)=>{let nii=0,tx=0,loss=0,vol=0,pdA=0,surv=0;const per=sgs.map((g,i)=>{const n=N*sh[i]/100,pd=g.pd*(tr&&i>0?1-.049:1)*(1-.104*cov),e=econ(g.ck,g.rate,fund,36,3,pd,.6,ret,late,0);
+  nii+=n*e.eN;tx+=n*e.eT;loss+=n*e.eL;vol+=n*g.ck;pdA+=sh[i]/100*pd;surv+=n*(1-pd);return{n,pd,e,net:n*e.net}});
+  return{per,nii,tx,loss,sup:B*1000,vol,pdA,surv,net:nii+tx-loss-B*1000}};
+ const cur=run(sh,ret,S.fund);
+ const a0=run(sh,0,S.fund).net,a1=run(sh,1,S.fund).net,retBE=a1>a0?-a0/(a1-a0):NaN;
+ const f0=run([s0,100-s0,0],ret,S.fund).net,f1=run([s0,0,100-s0],ret,S.fund).net;
+ const rMax=f0<0?-1:f1>=0?100-s0:-f0/(f1-f0)*(100-s0);
+ const other=S.fund===15?14:15,alt=run(sh,ret,other),r39=run(sh,.39,S.fund);
+ return{N,sh,ret,B,cov,cur,retBE,rMax,alt,other,r39,sgs,s0};
+}
+function render3(){
+ P3=port();const p=P3,c=p.cur,bn=x=>nf(x/1000)+' млрд';
+ $('#pNo').textContent=p.N.toLocaleString('ru-RU');$('#pSo').textContent=p.sh[0]+'%';$('#pRo').textContent=p.sh[2]+'%';
+ $('#pFo').textContent=nf(S.fund,1).replace(',0','')+'%';$('#pF').value=S.fund;$('#pReto').textContent=Math.round(p.ret*100)+'%';$('#pBo').textContent=nf(p.B,1).replace(',0','')+' млрд';$('#pLateo').textContent=$('#pLate').value+'%';
+ SEG.forEach((g,i)=>{$('#rt'+i+'o').textContent=nf(+$('#rt'+i).value,1).replace(',0','')+'%';$('#sgN'+i).textContent=Math.round(c.per[i].n).toLocaleString('ru-RU')+' кр. · '+sg(c.per[i].net/1000)+' млрд'});
+ $('#mix').innerHTML=SEG.map((g,i)=>p.sh[i]>0?`<div style="width:${p.sh[i]}%;background:${g.c}">${p.sh[i]>=12?p.sh[i]+'%':''}</div>`:'').join('');
+ $$('#pPre button').forEach(b=>b.classList.toggle('on',b.dataset.pp===S.pp));
+ $$('.fbtn3,.fbtn1').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===S.fund));
+ const ok=c.net>=0;$('#pBig').style.background=ok?'var(--gs)':'var(--rs)';
+ $('#pRes').textContent=(c.net>=0?'+':'')+bn(c.net)+' сум';$('#pRes').style.color=ok?'var(--g)':'var(--r)';
+ $('#pResT').textContent=ok?'Программа выходит в ноль или в плюс при этих допущениях.':'Программа в убытке: нужно больше безопасных кредитов, выше удержание или меньше рискованных.';
+ const avg=c.vol/p.N,volOk=c.vol<=700000,nOk=p.N>=5000;
+ const t=[[bn(c.vol),'объём выдачи из 700 млрд',volOk],[p.N.toLocaleString('ru-RU'),'новых бизнесов (цель ≥ 5 000)',nOk],[nf(avg,0)+' млн','средний чек (максимум при 5 000 — 140)',avg<=140],[pc(c.pdA),'ожидаемая доля закрытий',null],
+  [isNaN(p.retBE)||p.retBE>1?'недостижимо':p.retBE<0?'не требуется':pc(p.retBE),'удержание в NBU для выхода в ноль',p.retBE<=p.ret],[p.rMax<0?'даже 0% мало':pc(p.rMax/100),'макс. доля рискованных при нуле',p.rMax>=p.sh[2]]];
+ $('#pTiles').innerHTML=t.map(([b,s,g])=>`<div class="tile${g===true?' good':g===false?' bad':''}"><b>${b}</b><span>${s}</span></div>`).join('');
+ const rows=[['Маржа: безопасные',c.per[0].n*c.per[0].e.eN],['Маржа: средние',c.per[1].n*c.per[1].e.eN],['Маржа: рискованные',c.per[2].n*c.per[2].e.eN],['Транзакционный доход',c.tx],
+  ['Потери: безопасные',-c.per[0].n*c.per[0].e.eL],['Потери: средние',-c.per[1].n*c.per[1].e.eL],['Потери: рискованные',-c.per[2].n*c.per[2].e.eL],['Поддержка и IT',-c.sup]];
+ const mxv=Math.max(...rows.map(r=>Math.abs(r[1])),Math.abs(c.net),1);
+ const bar=v=>`<div class="wb"><i style="${v>=0?'left':'right'}:50%;width:${Math.abs(v)/mxv*50}%;background:${v>=0?'var(--g)':'var(--r)'}"></i></div>`;
+ $('#wf').innerHTML=rows.map(([l,v])=>`<div class="wr"><span>${l}</span>${bar(v)}<b class="${v<0?'neg':'pos'}">${sg(v/1000)}</b></div>`).join('')+`<div class="wr tot"><span>Итог, млрд сум</span>${bar(c.net)}<b class="${c.net<0?'neg':'pos'}">${sg(c.net/1000)}</b></div>`;
+ const e0=c.per[0].e.net,e2=c.per[2].e.net,ratio=e2<0&&e0>0?-e2/e0:0;
+ const sens=[[sg(p.alt.net/1000)+' млрд','при фондировании '+p.other+'% ('+sg((p.alt.net-c.net)/1000)+' к текущему)'],[sg(p.r39.net/1000)+' млрд','если удержание останется 39%'],
+  [ratio?nf(ratio)+' шт.':'—','безопасных кредитов окупают один рискованный'],[pc(p.cov),'клиентов с ментором и бухгалтером из бюджета']];
+ $('#pSens').innerHTML=sens.map(([b,s])=>`<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+/* ---------- вкладка 4 ---------- */
+const SPH=[['all','Все сферы'],['cafe','Кофейни'],['conf','Кондитерские'],['sew','Швейные цеха'],['deliv','Доставка'],['shop','Магазины'],['it','IT и услуги']];
+const TYP=[['all','Все типы'],['raw','Сырьё'],['pack','Упаковка'],['equip','Оборудование'],['auto','Авто и лизинг'],['log','Логистика']];
+const SEC2SPH=['cafe','deliv',null,'conf','shop',null,'shop','it'];
+const BP=[
+ ['Кофейное зерно и сиропы — оптовый импортёр',['cafe'],'raw','Скидка 7% при оплате со счёта Milliy Business','Мирабад',15],
+ ['Профессиональные кофемашины и кофемолки с сервисом',['cafe'],'equip','Рассрочка 6 мес. без переплаты для клиентов NBU','Яккасарай',60],
+ ['Стаканы, крышки, крафт-пакеты',['cafe','conf','shop'],'pack','Скидка 10% на первый заказ, отсрочка 30 дней','Сергели',8],
+ ['Мука, сахар, масло — оптовый склад',['conf','cafe'],'raw','Отсрочка платежа 14 дней','Яшнабад',12],
+ ['Кондитерские печи, миксеры, холодильные витрины',['conf','cafe'],'equip','Скидка 8% и бесплатный монтаж','Чиланзар',55],
+ ['Коробки для тортов и подложки с печатью логотипа',['conf'],'pack','Печать логотипа бесплатно от 500 шт.','Учтепа',5],
+ ['Кремы, красители, декор — кондитерское сырьё',['conf'],'raw','Скидка 7% при оплате со счёта Milliy Business','Мирзо-Улугбек',6],
+ ['Ткани и фурнитура — оптовая база',['sew'],'raw','Скидка 7–10% при оплате со счёта Milliy Business','Шайхантахур',25],
+ ['Промышленные швейные машины и оверлоки',['sew'],'equip','Лизинг через NBU, первый взнос 20%','Алмазар',70],
+ ['Упаковка для одежды, бирки и этикетки',['sew','shop'],'pack','Отсрочка платежа 30 дней','Бектемир',4],
+ ['Автомобили для доставки и такси — дилер',['deliv'],'auto','Скидка 5% и КАСКО на первый год','Юнусабад',150],
+ ['Автолизинг лёгкого коммерческого транспорта',['deliv','shop'],'auto','Аванс от 15%, решение за 3 дня','Мирзо-Улугбек',120],
+ ['Термосумки и экипировка курьеров',['deliv','cafe'],'equip','Скидка 10% для клиентов NBU','Сергели',3],
+ ['Доставка «последней мили» для кафе и магазинов',['cafe','conf','shop'],'log','Комиссия ниже на 2 п.п. первые 3 месяца','Мирабад',2],
+ ['Дистрибьютор продуктов для магазинов у дома',['shop'],'raw','Товарный кредит 14 дней','Янгихаёт',30],
+ ['Торговое оборудование: стеллажи, холодильники, кассы',['shop','cafe'],'equip','Скидка 7% и бесплатная доставка','Чиланзар',35],
+ ['Фулфилмент и склад для онлайн-продавцов',['shop','it'],'log','Первый месяц хранения бесплатно','Яшнабад',6],
+ ['Ноутбуки и оргтехника для малого бизнеса',['it'],'equip','Рассрочка 12 мес. через NBU','Юнусабад',25],
+ ['Онлайн-касса и POS-терминал с облачной бухгалтерией',['it','shop','cafe','conf'],'equip','6 мес. без абонплаты при QR-эквайринге NBU','Мирабад',3],
+ ['Грузоперевозки по городу',['sew','conf','shop'],'log','Скидка 10% при оплате со счёта Milliy Business','Бектемир',2]
+].map(([t,sp,ty,b,d,o],i)=>({id:'B2B-'+String(i+1).padStart(2,'0'),t,sp,ty,b,d,o}));
+$('#fS').innerHTML=SPH.map(([k,t])=>`<button type="button" class="fb2" data-s="${k}">${t}</button>`).join('');
+$('#fT').innerHTML=TYP.map(([k,t])=>`<button type="button" class="fb2" data-y="${k}">${t}</button>`).join('');
+const TN=Object.fromEntries(TYP),SN=Object.fromEntries(SPH);
+function render4(){
+ const p=P3,c=p.cur,d10=c.surv*.1*25.2/1000,gain=(c.tx-p.r39.tx)/1000;
+ $('#retE').innerHTML=`По портфелю на вкладке «Портфель 2027»: каждые +10 п.п. удержания дают ≈ <b>${nf(d10)} млрд сум</b> транзакционного дохода. Рост удержания с 39% до ${Math.round(p.ret*100)}% — <b>${sg(gain)} млрд</b>.`;
+ const W1=S.ew==='drop'?[3.1,3.4,3.0,3.6,3.3,3.8,3.5,3.4,2.3,2.1,1.9,2.2]:[3.1,3.4,3.0,3.6,3.3,3.8,3.5,3.4,3.2,3.6,3.5,3.7];
+ const thr=+$('#ewT').value/100,avg=W1.slice(0,8).reduce((x,y)=>x+y)/8,lim=avg*thr,mx=4.2;let run=0,al=-1;
+ W1.forEach((v,i)=>{if(i>=8){run=v<lim?run+1:0;if(run>=3&&al<0)al=i}});
+ $('#ewTo').textContent=Math.round(thr*100)+'%';
+ $('#ew').innerHTML=W1.map((v,i)=>`<div class="${i>=8&&v<lim?'low':''}" style="height:${v/mx*100}%" title="Неделя ${i+1}: ${nf(v)} млн"></div>`).join('')+`<div class="thr" style="bottom:${lim/mx*100}%"></div>`;
+ $('#ewx').innerHTML=W1.map((_,i)=>`<span>${i+1}</span>`).join('');
+ $('#ewM').innerHTML=al>=0?`<b class="neg">Неделя ${al+1}: сигнал.</b> Оборот 3 недели подряд ниже ${Math.round(thr*100)}% от среднего (${nf(lim)} млн). Действия: звонок ментора в течение 2 дней, проверка точки, перенос платежа на 1 месяц до просрочки.`:`<b class="pos">Сигнала нет.</b> Порог — ${nf(lim)} млн в неделю, оборот держится выше.`;
+ $$('.ews').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.ew));
+ $$('#fS .fb2').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sph));$$('#fT .fb2').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===S.typ));
+ const mine=SEC2SPH[R.a.sec],list=BP.filter(x=>(S.sph==='all'||x.sp.includes(S.sph))&&(S.typ==='all'||x.ty===S.typ));
+ $('#bL').innerHTML=list.length?list.map(x=>{const inC=S.cart.includes(x.id);return`<div class="pc${mine&&x.sp.includes(mine)?' fit':''}"><div class="k"><span>${x.id} · ${TN[x.ty]}</span><span>${x.d}</span></div><h4>${x.t}</h4>
+  <div class="sm mut">${x.sp.map(s=>SN[s]).join(', ')} · типовой заказ ${nf(x.o,0)} млн</div><div class="ben">${x.b}</div>
+  <button type="button" data-add="${x.id}" aria-pressed="${inC}">${inC?'В смете транша ✓':'Добавить в смету транша'}</button></div>`}).join(''):'<p class="mut">Нет поставщиков с такими фильтрами.</p>';
+ const items=S.cart.map(id=>BP.find(x=>x.id===id)).filter(Boolean),sum=items.reduce((t,x)=>t+x.o,0),t1=R.t1;
+ $('#cartH').textContent=`Первая выплата по текущей заявке: ${nf(t1,0)} млн (${{ok:'выдача',tr:'транш 1',pre:'транш 1 микрокредита'}[R.v]}). Карточки в синей рамке подходят сфере заявки.`;
+ $('#cart').innerHTML=items.length?items.map(x=>`<div class="ci"><span>${x.t}</span><b>${nf(x.o,0)} млн</b><button type="button" data-rm="${x.id}" aria-label="Убрать из сметы">×</button></div>`).join(''):'<p class="sm mut">Добавьте поставщиков из каталога — оплата пойдёт им напрямую со счёта.</p>';
+ const sh=t1?sum/t1:0;$('#cartBar').style.width=Math.min(100,sh*100)+'%';$('#cartBar').style.background=sh>1?'var(--r)':'var(--g)';
+ $('#cartS').innerHTML=items.length?(sh>1?`<b class="neg">Смета ${nf(sum,0)} млн больше выплаты на ${nf(sum-t1,0)} млн</b> — перенесите часть во второй транш.`:`<b>${nf(sum,0)} млн</b> из ${nf(t1,0)} млн (${pc(sh)}) уходят проверенным поставщикам напрямую.`):'';
+}
+
+/* ---------- маршрутизация, события, сохранение ---------- */
+const TABS=['scoring','map','portfolio','b2b'];
+function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'scoring';
+ TABS.forEach(k=>{$('#t-'+k).classList.toggle('on',k===t);$(`.tabs a[data-t="${k}"]`).setAttribute('aria-selected',k===t)});
+ if(t==='map'){initMap();if(map)setTimeout(()=>{map.invalidateSize();map.fitBounds(L.latLngBounds(OUT),{padding:[10,10]})},0)}}
+addEventListener('hashchange',route);
+function outs(){$('#ageO').textContent=$('#age').value+' лет';$('#amtO').textContent=$('#amt').value+' млн сум';$('#termO').textContent=$('#term').value+' мес.';$('#rev').disabled=$('#salesN').checked;if($('#salesN').checked)$('#rev').value=0}
+let qd=0;function renderAll(){if(qd)return;qd=requestAnimationFrame(()=>{qd=0;outs();R=decide(readApp());render1();render2();render3();render4();save()})}
+$('#app').addEventListener('input',e=>{if(e.target.id==='sec')$('#mSec').value=e.target.value;if(e.target.id==='dist'&&+e.target.value>=0)S.md=+e.target.value;S.pre=null;renderAll()});
+$('#app').addEventListener('change',()=>renderAll());
+$('#app').addEventListener('submit',e=>e.preventDefault());
+$$('.pbtn').forEach(b=>b.addEventListener('click',()=>{preset(b.dataset.p);renderAll()}));
+$$('.fbtn1,.fbtn3').forEach(b=>b.addEventListener('click',()=>{S.fund=+b.dataset.f;renderAll()}));
+$('#mSec').addEventListener('change',()=>{render2();save()});
+$('#dC').addEventListener('click',e=>{if(e.target.id!=='apply')return;$('#sec').value=$('#mSec').value;$('#dist').value=S.md;S.pre=null;renderAll()});
+$('#rank').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){S.md=+b.dataset.d;render2();save()}});
+$('#t-portfolio').addEventListener('input',e=>{const id=e.target.id;
+ if(id==='pS'&&+$('#pS').value+ +$('#pR').value>100)$('#pR').value=100-+$('#pS').value;
+ if(id==='pR'&&+$('#pS').value+ +$('#pR').value>100)$('#pS').value=100-+$('#pR').value;
+ if(id==='pF')S.fund=+$('#pF').value;S.pp=null;renderAll()});
+$('#pPre').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(b){pPreset(b.dataset.pp);renderAll()}});
+$$('.ews').forEach(b=>b.addEventListener('click',()=>{S.ew=b.dataset.e;render4();save()}));
+$('#ewT').addEventListener('input',()=>{render4();save()});
+$('#fS').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){S.sph=b.dataset.s;render4();save()}});
+$('#fT').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){S.typ=b.dataset.y;render4();save()}});
+$('#bL').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const id=b.dataset.add;S.cart=S.cart.includes(id)?S.cart.filter(x=>x!==id):[...S.cart,id];render4();save()});
+$('#cart').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){S.cart=S.cart.filter(x=>x!==b.dataset.rm);render4();save()}});
+addEventListener('claude:export',e=>e.detail.setRows('#bL',BP.map(x=>({'Код':x.id,'Поставщик':x.t,'Тип':TN[x.ty],'Сферы':x.sp.map(s=>SN[s]).join(', '),'Выгода для клиентов NBU':x.b,'Район':x.d,'Типовой заказ, млн':x.o,'В смете':S.cart.includes(x.id)?'да':'нет'}))));
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>map&&map.invalidateSize(),150)});
+// подсказки
+const tt=$('#tt');
+function tip(el){tt.textContent=el.dataset.tip;tt.hidden=false;const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;tt.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';let y=r.top-h-8;if(y<8)y=r.bottom+8;tt.style.top=y+'px'}
+document.addEventListener('pointerover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)tip(el)});
+document.addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&!el.contains(e.relatedTarget))tt.hidden=true});
+document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)tip(el)});
+document.addEventListener('focusout',()=>{tt.hidden=true});
+addEventListener('scroll',()=>{tt.hidden=true},{passive:true});
+// сохранение
+const KEY='nbu-startguard-v1';
+function snap(){const v={};$$('main input[id],main select[id]').forEach(e=>v[e.id]=e.type==='checkbox'||e.type==='radio'?e.checked:e.value);return{v,S:{fund:S.fund,md:S.md,cart:S.cart,sph:S.sph,typ:S.typ,ew:S.ew,pre:S.pre,pp:S.pp}}}
+function restore(d){for(const[k,val]of Object.entries(d.v||{})){const e=document.getElementById(k);if(!e)continue;if(e.type==='checkbox'||e.type==='radio')e.checked=!!val;else e.value=val}Object.assign(S,d.S||{})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>snap());
+function boot(d){let x=d&&d.v?d:null;if(!x){try{x=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){x=null}}
+ if(x&&x.v)restore(x);else{preset('dilnoza');pPreset('bal')}
+ R=decide(readApp());outs();render1();render3();render4();render2();route()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
